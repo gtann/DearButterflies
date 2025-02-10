@@ -155,11 +155,11 @@ export function MeditationPlayer({ meditation, onClose, onNext, onPrevious }: Me
             />
 
             {meditation.imageUrl && !imageError ? (
-              <div className="relative aspect-[16/9] rounded-lg overflow-hidden mb-4 shadow-lg">
+              <div className="relative aspect-[16/9] rounded-lg overflow-hidden mb-4 shadow-lg bg-white">
                 <img
                   src={meditation.imageUrl}
                   alt={meditation.title}
-                  className="object-cover w-full h-full transform hover:scale-105 transition-transform duration-500"
+                  className="object-contain w-full h-full transform hover:scale-105 transition-transform duration-500"
                   onError={() => setImageError(true)}
                 />
               </div>
