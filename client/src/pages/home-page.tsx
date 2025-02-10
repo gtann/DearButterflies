@@ -23,7 +23,7 @@ export default function HomePage() {
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 backdrop-blur-lg bg-background/80 border-b border-secondary/20 z-50">
         <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <h1 className="text-2xl font-normal text-foreground">Mindful Meditation</h1>
+          <h1 className="text-2xl font-normal text-foreground">Dear Butterflies</h1>
           <Button 
             variant="ghost" 
             onClick={() => logoutMutation.mutate()}

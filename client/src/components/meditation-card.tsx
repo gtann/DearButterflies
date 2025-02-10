@@ -10,6 +10,12 @@ interface MeditationCardProps {
 }
 
 export function MeditationCard({ meditation, onSelect }: MeditationCardProps) {
+  const formatDuration = (seconds: number) => {
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = seconds % 60;
+    return `${minutes} min ${remainingSeconds} sec`;
+  };
+
   return (
     <motion.div
       whileHover={{ scale: 1.02 }}
@@ -26,7 +32,7 @@ export function MeditationCard({ meditation, onSelect }: MeditationCardProps) {
           <div className="flex items-center justify-between">
             <div className="flex items-center text-sm text-muted-foreground font-light">
               <Clock className="w-4 h-4 mr-1" />
-              {Math.floor(meditation.duration / 60)} minutes
+              {formatDuration(meditation.duration)}
             </div>
             <Button onClick={onSelect} size="sm" className="ios-button">
               <Play className="w-4 h-4 mr-2" />
