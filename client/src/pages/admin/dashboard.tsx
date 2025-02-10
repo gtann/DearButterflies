@@ -106,25 +106,25 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="container mx-auto p-6">
+    <div className="container mx-auto p-6 bg-background text-foreground">
       <h1 className="text-3xl font-bold mb-6">Admin Dashboard</h1>
 
-      <Tabs defaultValue="users">
-        <TabsList>
+      <Tabs defaultValue="users" className="bg-background">
+        <TabsList className="bg-muted">
           <TabsTrigger value="users">Users</TabsTrigger>
           <TabsTrigger value="stats">Statistics</TabsTrigger>
           <TabsTrigger value="content">Content</TabsTrigger>
         </TabsList>
 
         <TabsContent value="users">
-          <Card>
+          <Card className="bg-card">
             <CardHeader>
               <CardTitle>User Management</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid gap-4">
                 {users && users.map((user: User) => (
-                  <div key={user.id} className="flex items-center justify-between p-4 border rounded">
+                  <div key={user.id} className="flex items-center justify-between p-4 border rounded bg-background">
                     <div>
                       <p className="font-medium">{user.username}</p>
                       <p className="text-sm text-muted-foreground">ID: {user.id}</p>
@@ -138,14 +138,14 @@ export default function AdminDashboard() {
         </TabsContent>
 
         <TabsContent value="stats">
-          <Card>
+          <Card className="bg-card">
             <CardHeader>
               <CardTitle>Meditation Statistics</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid gap-4">
                 {stats && stats.map((stat: MeditationStat) => (
-                  <div key={stat.meditationId} className="flex items-center justify-between p-4 border rounded">
+                  <div key={stat.meditationId} className="flex items-center justify-between p-4 border rounded bg-background">
                     <div>
                       <p className="font-medium">{stat.title}</p>
                       <p className="text-sm text-muted-foreground">ID: {stat.meditationId}</p>
@@ -162,7 +162,7 @@ export default function AdminDashboard() {
         </TabsContent>
 
         <TabsContent value="content">
-          <Card>
+          <Card className="bg-card">
             <CardHeader>
               <CardTitle>Content Management</CardTitle>
             </CardHeader>
@@ -176,7 +176,7 @@ export default function AdminDashboard() {
                       <FormItem>
                         <FormLabel>Title</FormLabel>
                         <FormControl>
-                          <Input {...field} />
+                          <Input {...field} className="bg-background" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -189,7 +189,7 @@ export default function AdminDashboard() {
                       <FormItem>
                         <FormLabel>Description</FormLabel>
                         <FormControl>
-                          <Textarea {...field} />
+                          <Textarea {...field} className="bg-background" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -202,7 +202,7 @@ export default function AdminDashboard() {
                       <FormItem>
                         <FormLabel>Category</FormLabel>
                         <FormControl>
-                          <Input {...field} />
+                          <Input {...field} className="bg-background" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -215,38 +215,99 @@ export default function AdminDashboard() {
                       <FormItem>
                         <FormLabel>Duration (seconds)</FormLabel>
                         <FormControl>
-                          <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value))} />
+                          <Input 
+                            type="number" 
+                            {...field} 
+                            onChange={e => field.onChange(parseInt(e.target.value))}
+                            className="bg-background"
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
-                  <FormField
-                    control={form.control}
-                    name="audioUrl"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Audio URL</FormLabel>
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="imageUrl"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Image URL</FormLabel>
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div className="space-y-4">
+                    <div>
+                      <FormLabel>Audio File</FormLabel>
+                      <div className="flex gap-2 items-center mt-1.5">
+                        <Input 
+                          type="file" 
+                          accept="audio/*"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              const formData = new FormData();
+                              formData.append('file', file);
+
+                              try {
+                                const response = await fetch('/api/admin/upload/audio', {
+                                  method: 'POST',
+                                  body: formData,
+                                });
+
+                                if (!response.ok) throw new Error('Upload failed');
+
+                                const { url } = await response.json();
+                                form.setValue('audioUrl', url);
+                                toast({
+                                  title: 'Success',
+                                  description: 'Audio file uploaded successfully',
+                                });
+                              } catch (error) {
+                                toast({
+                                  title: 'Error',
+                                  description: 'Failed to upload audio file',
+                                  variant: 'destructive',
+                                });
+                              }
+                            }
+                          }}
+                          className="bg-background"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <FormLabel>Image File</FormLabel>
+                      <div className="flex gap-2 items-center mt-1.5">
+                        <Input 
+                          type="file" 
+                          accept="image/*"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              const formData = new FormData();
+                              formData.append('file', file);
+
+                              try {
+                                const response = await fetch('/api/admin/upload/image', {
+                                  method: 'POST',
+                                  body: formData,
+                                });
+
+                                if (!response.ok) throw new Error('Upload failed');
+
+                                const { url } = await response.json();
+                                form.setValue('imageUrl', url);
+                                toast({
+                                  title: 'Success',
+                                  description: 'Image file uploaded successfully',
+                                });
+                              } catch (error) {
+                                toast({
+                                  title: 'Error',
+                                  description: 'Failed to upload image file',
+                                  variant: 'destructive',
+                                });
+                              }
+                            }
+                          }}
+                          className="bg-background"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
                   <div className="flex justify-end gap-2">
                     {editingMeditation && (
                       <Button 
@@ -270,7 +331,7 @@ export default function AdminDashboard() {
               <div className="mt-8 space-y-4">
                 <h3 className="text-lg font-semibold">Existing Meditations</h3>
                 {meditations && meditations.map((meditation) => (
-                  <div key={meditation.id} className="flex items-center justify-between p-4 border rounded">
+                  <div key={meditation.id} className="flex items-center justify-between p-4 border rounded bg-background">
                     <div>
                       <p className="font-medium">{meditation.title}</p>
                       <p className="text-sm text-muted-foreground">{meditation.category} - {meditation.duration}s</p>
