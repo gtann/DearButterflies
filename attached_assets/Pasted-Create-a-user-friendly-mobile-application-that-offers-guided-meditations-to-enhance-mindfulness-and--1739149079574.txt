@@ -1,0 +1,30 @@
+Create a user-friendly mobile application that offers guided meditations to enhance mindfulness and connection for couples. The app should feature a straightforward interface, user authentication, categorized meditation selections with engaging animations, a functional media player, and user activity tracking.
+
+Key Features:
+	1.	User Interface (UI):
+	•	Design a clean and intuitive layout that aligns with the Dear Butterflies brand aesthetic.
+	•	Ensure easy navigation with clearly labeled sections and consistent design elements.
+	2.	User Authentication:
+	•	Implement a simple login and registration system using email and password.
+	•	Provide options for social media login integrations (e.g., Google, Facebook) for user convenience.
+	3.	Meditation Categories:
+	•	Display various meditation categories (tags) on the main screen, such as “Mindfulness,” “Couples Therapy,” “Stress Relief,” etc.
+	•	Each category should be represented with an appealing icon or image.
+	4.	Meditation Selection with Animation:
+	•	Upon selecting a category, present a list of available meditations with engaging animations (e.g., smooth transitions or subtle zoom effects).
+	•	Each meditation entry should display a title, brief description, and duration.
+	5.	Media Player:
+	•	Develop a dedicated player screen featuring:
+	•	A prominent play/pause button.
+	•	An image or visualization related to the meditation.
+	•	A progress bar indicating total duration and elapsed time.
+	•	Allow users to pause, resume, and seek within the meditation track.
+	6.	User Activity Tracking:
+	•	Monitor and record the number of times each user plays individual meditations.
+	•	Store user activity data securely to provide personalized recommendations and track progress.
+
+Additional Considerations:
+	•	Ensure the app is responsive and performs well across various devices and screen sizes.
+	•	Incorporate accessibility features, such as adjustable text sizes and voice commands, to accommodate diverse user needs.
+	•	Provide offline access to downloaded meditations for user convenience.
+	•	Implement data privacy measures to protect user information in compliance with relevant regulations.
