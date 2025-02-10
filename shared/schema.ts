@@ -1,0 +1,34 @@
+import { pgTable, text, serial, integer, timestamp } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  username: text("username").notNull().unique(),
+  password: text("password").notNull(),
+});
+
+export const meditations = pgTable("meditations", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  category: text("category").notNull(),
+  duration: integer("duration").notNull(),
+  audioUrl: text("audio_url").notNull(),
+});
+
+export const userActivity = pgTable("user_activity", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  meditationId: integer("meditation_id").notNull(),
+  completedAt: timestamp("completed_at").notNull(),
+});
+
+export const insertUserSchema = createInsertSchema(users);
+export const insertMeditationSchema = createInsertSchema(meditations);
+export const insertUserActivitySchema = createInsertSchema(userActivity);
+
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type User = typeof users.$inferSelect;
+export type Meditation = typeof meditations.$inferSelect;
+export type UserActivity = typeof userActivity.$inferSelect;
