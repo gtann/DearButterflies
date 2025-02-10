@@ -1,13 +1,70 @@
+@import url('https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Poppins:wght@200;300;400&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --background: 315 14% 56%;
+    --foreground: 0 0% 100%;
+
+    --card: 23 33% 94%;
+    --card-foreground: 315 14% 36%;
+
+    --popover: 23 33% 94%;
+    --popover-foreground: 315 14% 36%;
+
+    --primary: 315 14% 56%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 23 33% 94%;
+    --secondary-foreground: 315 14% 36%;
+
+    --muted: 315 14% 90%;
+    --muted-foreground: 315 14% 46%;
+
+    --accent: 315 14% 90%;
+    --accent-foreground: 315 14% 36%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 315 14% 86%;
+    --input: 315 14% 86%;
+    --ring: 315 14% 56%;
+
+    --radius: 1.5rem;
+  }
+
   * {
     @apply border-border;
   }
 
   body {
-    @apply font-sans antialiased bg-background text-foreground;
+    @apply bg-background text-foreground font-sans antialiased;
   }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Libre Baskerville', serif;
+  }
+
+  body {
+    font-family: 'Poppins', sans-serif;
+    font-weight: 200;
+  }
+}
+
+/* iOS-like styles */
+.ios-card {
+  @apply rounded-2xl shadow-lg bg-[#F6EEE9] border-0;
+  backdrop-filter: blur(10px);
+}
+
+.ios-button {
+  @apply rounded-full font-medium transition-all duration-200 active:scale-95;
+}
+
+.ios-input {
+  @apply rounded-xl bg-[#F6EEE9]/80 border-0 focus:ring-2 focus:ring-primary/20;
 }

@@ -1,6 +1,6 @@
 {
   "variant": "tint",
-  "primary": "hsl(210, 60%, 50%)",
+  "primary": "#AB7694",
   "appearance": "light",
-  "radius": 0.75
+  "radius": 1.5
 }

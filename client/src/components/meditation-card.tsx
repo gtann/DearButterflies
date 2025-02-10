@@ -15,20 +15,20 @@ export function MeditationCard({ meditation, onSelect }: MeditationCardProps) {
       whileHover={{ scale: 1.02 }}
       transition={{ type: "spring", stiffness: 300 }}
     >
-      <Card className="overflow-hidden">
-        <CardHeader className="bg-primary/5">
-          <CardTitle>{meditation.title}</CardTitle>
+      <Card className="ios-card overflow-hidden">
+        <CardHeader className="bg-secondary/50 backdrop-blur">
+          <CardTitle className="text-xl">{meditation.title}</CardTitle>
         </CardHeader>
         <CardContent className="pt-4">
-          <p className="text-sm text-muted-foreground mb-4">
+          <p className="text-sm font-light text-muted-foreground mb-4">
             {meditation.description}
           </p>
           <div className="flex items-center justify-between">
-            <div className="flex items-center text-sm text-muted-foreground">
+            <div className="flex items-center text-sm text-muted-foreground font-light">
               <Clock className="w-4 h-4 mr-1" />
               {Math.floor(meditation.duration / 60)} minutes
             </div>
-            <Button onClick={onSelect} size="sm">
+            <Button onClick={onSelect} size="sm" className="ios-button">
               <Play className="w-4 h-4 mr-2" />
               Start
             </Button>
