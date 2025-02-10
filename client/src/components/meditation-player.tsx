@@ -115,31 +115,24 @@ export function MeditationPlayer({ meditation, onClose, onNext, onPrevious, onAc
     }
   };
 
-  const handleSeek = async (value: number[]) => {
+  const handleSeek = (value: number[]) => {
     if (audioRef.current && !audioError && audioRef.current.duration) {
-      const wasPlaying = isPlaying;
-      if (wasPlaying) {
-        audioRef.current.pause();
-        setIsPlaying(false);
-      }
-
       const time = (value[0] / 100) * audioRef.current.duration;
       audioRef.current.currentTime = time;
       setProgress(value[0]);
 
-      if (wasPlaying) {
-        try {
-          await audioRef.current.play();
-          setIsPlaying(true);
-        } catch (error) {
+      // Only handle play state if it was already playing
+      if (isPlaying && audioRef.current.paused) {
+        audioRef.current.play().catch((error) => {
           console.error("Playback failed:", error);
           setAudioError(true);
+          setIsPlaying(false);
           toast({
             title: "Playback Error",
             description: "Unable to resume playback after seeking.",
             variant: "destructive",
           });
-        }
+        });
       }
     }
   };
