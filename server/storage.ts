@@ -1,4 +1,4 @@
-import { User, InsertUser, Meditation, UserActivity } from "@shared/schema";
+import { User, InsertUser, Meditation, UserActivity, activityStatusEnum } from "@shared/schema";
 import session from "express-session";
 import { db, eq, count, sql } from "./db";
 import { users, meditations, userActivity } from "@shared/schema";
@@ -13,7 +13,7 @@ export interface IStorage {
   createUser(user: InsertUser): Promise<User>;
   getMeditations(): Promise<Meditation[]>;
   getMeditationsByCategory(category: string): Promise<Meditation[]>;
-  trackUserActivity(userId: number, meditationId: number, status: ActivityStatus): Promise<void>;
+  trackUserActivity(userId: number, meditationId: number, status: typeof activityStatusEnum.enumValues[number]): Promise<void>;
   getUserActivity(userId: number): Promise<UserActivity[]>;
   sessionStore: session.Store;
   // Admin methods
@@ -64,7 +64,7 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(meditations).where(eq(meditations.category, category));
   }
 
-  async trackUserActivity(userId: number, meditationId: number, status: ActivityStatus): Promise<void> {
+  async trackUserActivity(userId: number, meditationId: number, status: typeof activityStatusEnum.enumValues[number]): Promise<void> {
     await db.insert(userActivity).values({
       userId,
       meditationId,
@@ -102,9 +102,7 @@ export class DatabaseStorage implements IStorage {
   async getMeditationStatsByCategory() {
     const stats = await db.select({
       category: meditations.category,
-      views: sql<number>`count(case when ${userActivity.status} = 'view' then 1 end)`,
-      starts: sql<number>`count(case when ${userActivity.status} = 'start' then 1 end)`,
-      completes: sql<number>`count(case when ${userActivity.status} = 'complete' then 1 end)`,
+      plays: sql<number>`count(case when ${userActivity.status} in ('start', 'complete') then 1 end)`,
     })
     .from(userActivity)
     .leftJoin(meditations, eq(userActivity.meditationId, meditations.id))
