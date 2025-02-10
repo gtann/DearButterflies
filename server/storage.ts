@@ -1,8 +1,11 @@
 import { User, InsertUser, Meditation, UserActivity } from "@shared/schema";
-import createMemoryStore from "memorystore";
 import session from "express-session";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
+import { users, meditations, userActivity } from "@shared/schema";
+import connectPg from "connect-pg-simple";
 
-const MemoryStore = createMemoryStore(session);
+const PostgresSessionStore = connectPg(session);
 
 export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
@@ -15,89 +18,58 @@ export interface IStorage {
   sessionStore: session.Store;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<number, User>;
-  private meditations: Map<number, Meditation>;
-  private userActivity: Map<number, UserActivity>;
+export class DatabaseStorage implements IStorage {
   public sessionStore: session.Store;
-  currentId: number;
 
   constructor() {
-    this.users = new Map();
-    this.meditations = new Map();
-    this.userActivity = new Map();
-    this.currentId = 1;
-    this.sessionStore = new MemoryStore({
-      checkPeriod: 86400000,
+    if (!process.env.DATABASE_URL) {
+      throw new Error("DATABASE_URL is required");
+    }
+
+    this.sessionStore = new PostgresSessionStore({
+      conObject: {
+        connectionString: process.env.DATABASE_URL,
+      },
+      createTableIfMissing: true,
     });
-
-    // Seed meditations
-    const sampleMeditations: Meditation[] = [
-      {
-        id: 1,
-        title: "Morning Mindfulness",
-        description: "Start your day with clarity and purpose",
-        category: "Mindfulness",
-        duration: 600,
-        audioUrl: "https://example.com/morning-mindfulness.mp3"
-      },
-      {
-        id: 2,
-        title: "Couple's Connection",
-        description: "Strengthen your bond through shared meditation",
-        category: "Couples Therapy",
-        duration: 900,
-        audioUrl: "https://example.com/couples-connection.mp3"
-      },
-      // Add more sample meditations as needed
-    ];
-
-    sampleMeditations.forEach(m => this.meditations.set(m.id, m));
   }
 
   async getUser(id: number): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = this.currentId++;
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+    const [user] = await db.insert(users).values(insertUser).returning();
     return user;
   }
 
   async getMeditations(): Promise<Meditation[]> {
-    return Array.from(this.meditations.values());
+    return db.select().from(meditations);
   }
 
   async getMeditationsByCategory(category: string): Promise<Meditation[]> {
-    return Array.from(this.meditations.values()).filter(
-      m => m.category === category
-    );
+    return db.select().from(meditations).where(eq(meditations.category, category));
   }
 
   async trackUserActivity(userId: number, meditationId: number): Promise<void> {
-    const activityId = this.currentId++;
-    const activity: UserActivity = {
-      id: activityId,
+    await db.insert(userActivity).values({
       userId,
       meditationId,
       completedAt: new Date(),
-    };
-    this.userActivity.set(activityId, activity);
+    });
   }
 
   async getUserActivity(userId: number): Promise<UserActivity[]> {
-    return Array.from(this.userActivity.values()).filter(
-      a => a.userId === userId
-    );
+    return db.select()
+      .from(userActivity)
+      .where(eq(userActivity.userId, userId));
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
