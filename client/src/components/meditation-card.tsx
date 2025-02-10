@@ -1,8 +1,9 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Clock, Play } from "lucide-react";
+import { Clock, Play, Image as ImageIcon } from "lucide-react";
 import { motion } from "framer-motion";
 import type { Meditation } from "@shared/schema";
+import { useState } from "react";
 
 interface MeditationCardProps {
   meditation: Meditation;
@@ -10,6 +11,8 @@ interface MeditationCardProps {
 }
 
 export function MeditationCard({ meditation, onSelect }: MeditationCardProps) {
+  const [imageError, setImageError] = useState(false);
+
   const formatDuration = (seconds: number) => {
     const minutes = Math.floor(seconds / 60);
     const remainingSeconds = seconds % 60;
@@ -22,13 +25,18 @@ export function MeditationCard({ meditation, onSelect }: MeditationCardProps) {
       transition={{ type: "spring", stiffness: 300 }}
     >
       <Card className="ios-card overflow-hidden">
-        {meditation.imageUrl && (
+        {meditation.imageUrl && !imageError ? (
           <div className="relative aspect-video">
             <img
               src={meditation.imageUrl}
               alt={meditation.title}
               className="object-cover w-full h-full"
+              onError={() => setImageError(true)}
             />
+          </div>
+        ) : (
+          <div className="relative aspect-video bg-secondary/30 flex items-center justify-center">
+            <ImageIcon className="h-12 w-12 text-muted-foreground/50" />
           </div>
         )}
         <CardHeader className="bg-secondary/50">

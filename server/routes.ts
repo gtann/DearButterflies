@@ -2,9 +2,19 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { storage } from "./storage";
+import path from "path";
+import { fileURLToPath } from "url";
+import express from 'express'; //Import express
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
+
+  // Serve static files from the public directory
+  app.use('/images', express.static(path.join(__dirname, '../public/images')));
+  app.use('/audio', express.static(path.join(__dirname, '../public/audio')));
 
   app.get("/api/meditations", async (req, res) => {
     const meditations = await storage.getMeditations();

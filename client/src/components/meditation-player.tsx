@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
-import { Play, Pause, X, RotateCcw, Volume2, ChevronLeft, ChevronRight } from "lucide-react";
+import { Play, Pause, RotateCcw, Volume2, ChevronLeft, ChevronRight, Image as ImageIcon } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { Meditation } from "@shared/schema";
@@ -20,6 +20,8 @@ export function MeditationPlayer({ meditation, onClose, onNext, onPrevious }: Me
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [volume, setVolume] = useState(1);
+  const [audioError, setAudioError] = useState(false);
+  const [imageError, setImageError] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
   const { toast } = useToast();
 
@@ -55,17 +57,29 @@ export function MeditationPlayer({ meditation, onClose, onNext, onPrevious }: Me
       });
     };
 
+    const handleError = () => {
+      setAudioError(true);
+      setIsPlaying(false);
+      toast({
+        title: "Audio Unavailable",
+        description: "The meditation audio is currently unavailable.",
+        variant: "destructive",
+      });
+    };
+
     audio.addEventListener("timeupdate", updateProgress);
     audio.addEventListener("ended", handleEnded);
+    audio.addEventListener("error", handleError);
 
     return () => {
       audio.removeEventListener("timeupdate", updateProgress);
       audio.removeEventListener("ended", handleEnded);
+      audio.removeEventListener("error", handleError);
     };
   }, [meditation.id, toast, trackProgress]);
 
   const togglePlay = () => {
-    if (audioRef.current) {
+    if (audioRef.current && !audioError) {
       if (isPlaying) {
         audioRef.current.pause();
       } else {
@@ -76,7 +90,7 @@ export function MeditationPlayer({ meditation, onClose, onNext, onPrevious }: Me
   };
 
   const handleSeek = (value: number[]) => {
-    if (audioRef.current) {
+    if (audioRef.current && !audioError) {
       const time = (value[0] / 100) * audioRef.current.duration;
       audioRef.current.currentTime = time;
       setProgress(value[0]);
@@ -84,18 +98,24 @@ export function MeditationPlayer({ meditation, onClose, onNext, onPrevious }: Me
   };
 
   const handleVolume = (value: number[]) => {
-    if (audioRef.current) {
+    if (audioRef.current && !audioError) {
       audioRef.current.volume = value[0];
       setVolume(value[0]);
     }
   };
 
   const reset = () => {
-    if (audioRef.current) {
+    if (audioRef.current && !audioError) {
       audioRef.current.currentTime = 0;
       setProgress(0);
       setIsPlaying(false);
     }
+  };
+
+  const formatDuration = (seconds: number) => {
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = seconds % 60;
+    return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
   };
 
   return (
@@ -128,17 +148,31 @@ export function MeditationPlayer({ meditation, onClose, onNext, onPrevious }: Me
             </div>
           </CardHeader>
           <CardContent>
-            <audio ref={audioRef} src={meditation.audioUrl} />
+            <audio 
+              ref={audioRef} 
+              src={meditation.audioUrl}
+              onError={() => setAudioError(true)}
+            />
 
-            {meditation.imageUrl && (
+            {meditation.imageUrl && !imageError ? (
               <div className="relative aspect-video rounded-lg overflow-hidden mb-4">
                 <img
                   src={meditation.imageUrl}
                   alt={meditation.title}
                   className="object-cover w-full h-full"
+                  onError={() => setImageError(true)}
                 />
               </div>
+            ) : (
+              <div className="relative aspect-video rounded-lg overflow-hidden mb-4 bg-secondary/30 flex items-center justify-center">
+                <ImageIcon className="h-12 w-12 text-muted-foreground/50" />
+              </div>
             )}
+
+            <div className="flex justify-between items-center text-sm text-muted-foreground mb-2">
+              <span>{formatDuration(Math.floor(audioRef.current?.currentTime || 0))}</span>
+              <span>{formatDuration(meditation.duration)}</span>
+            </div>
 
             <p className="text-sm font-light text-muted-foreground mb-6">
               {meditation.description}
@@ -151,6 +185,7 @@ export function MeditationPlayer({ meditation, onClose, onNext, onPrevious }: Me
                 max={100}
                 step={0.1}
                 className="ios-slider"
+                disabled={audioError}
               />
 
               <div className="flex items-center justify-between">
@@ -160,6 +195,7 @@ export function MeditationPlayer({ meditation, onClose, onNext, onPrevious }: Me
                     size="icon"
                     onClick={togglePlay}
                     className="ios-button"
+                    disabled={audioError}
                   >
                     {isPlaying ? (
                       <Pause className="h-4 w-4" />
@@ -172,6 +208,7 @@ export function MeditationPlayer({ meditation, onClose, onNext, onPrevious }: Me
                     size="icon"
                     onClick={reset}
                     className="ios-button"
+                    disabled={audioError}
                   >
                     <RotateCcw className="h-4 w-4" />
                   </Button>
@@ -185,6 +222,7 @@ export function MeditationPlayer({ meditation, onClose, onNext, onPrevious }: Me
                     max={1}
                     step={0.1}
                     className="w-24 ios-slider"
+                    disabled={audioError}
                   />
                 </div>
               </div>
