@@ -18,8 +18,10 @@ export interface IStorage {
   // Admin methods
   getAllUsers(): Promise<User[]>;
   getMeditationStats(): Promise<any>;
-  createMeditation(meditation: Omit<Meditation, 'id' | 'createdAt' | 'updatedAt'>): Promise<Meditation>;
-  updateMeditation(id: number, meditation: Partial<Omit<Meditation, 'id' | 'createdAt'>>): Promise<Meditation | null>;
+  getMeditationStatsByCategory(): Promise<{ category: string; plays: number }[]>;
+  getUniqueUsersCount(): Promise<number>;
+  getDailyMeditationActivity(days: number): Promise<{ date: string; plays: number }[]>;
+  deleteMeditation(id: number): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -93,26 +95,45 @@ export class DatabaseStorage implements IStorage {
     return stats;
   }
 
-  async createMeditation(meditation: Omit<Meditation, 'id' | 'createdAt' | 'updatedAt'>): Promise<Meditation> {
-    const [created] = await db.insert(meditations)
-      .values({
-        ...meditation,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      })
-      .returning();
-    return created;
+  async getMeditationStatsByCategory() {
+    const stats = await db.select({
+      category: meditations.category,
+      plays: count(userActivity.id),
+    })
+    .from(userActivity)
+    .leftJoin(meditations, eq(userActivity.meditationId, meditations.id))
+    .groupBy(meditations.category);
+
+    return stats;
   }
 
-  async updateMeditation(id: number, meditation: Partial<Omit<Meditation, 'id' | 'createdAt'>>): Promise<Meditation | null> {
-    const [updated] = await db.update(meditations)
-      .set({
-        ...meditation,
-        updatedAt: new Date(),
-      })
+  async getUniqueUsersCount(): Promise<number> {
+    const result = await db.select({
+      count: sql<number>`count(distinct ${userActivity.userId})`,
+    })
+    .from(userActivity);
+
+    return result[0]?.count || 0;
+  }
+
+  async getDailyMeditationActivity(days: number) {
+    const result = await db.select({
+      date: sql<string>`date(${userActivity.completedAt})`,
+      plays: count(userActivity.id),
+    })
+    .from(userActivity)
+    .where(sql`${userActivity.completedAt} >= now() - interval '${days} days'`)
+    .groupBy(sql`date(${userActivity.completedAt})`)
+    .orderBy(sql`date(${userActivity.completedAt})`);
+
+    return result;
+  }
+
+  async deleteMeditation(id: number): Promise<boolean> {
+    const [deleted] = await db.delete(meditations)
       .where(eq(meditations.id, id))
       .returning();
-    return updated || null;
+    return !!deleted;
   }
 }
 
