@@ -2,9 +2,6 @@ source 'https://cdn.cocoapods.org/'
 platform :ios, '14.0'
 use_frameworks!
 
-# Uncomment the next line to define a global platform for your project
-# platform :ios, '14.0'
-
 def capacitor_pods
   pod 'Capacitor', :path => '../../node_modules/@capacitor/ios'
   pod 'CapacitorCordova', :path => '../../node_modules/@capacitor/ios'
