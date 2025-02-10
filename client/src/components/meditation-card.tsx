@@ -26,11 +26,11 @@ export function MeditationCard({ meditation, onSelect }: MeditationCardProps) {
     >
       <Card className="ios-card overflow-hidden">
         {meditation.imageUrl && !imageError ? (
-          <div className="relative aspect-video">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-t-lg">
             <img
               src={meditation.imageUrl}
               alt={meditation.title}
-              className="object-contain w-full h-full"
+              className="object-cover w-full h-full transform hover:scale-105 transition-transform duration-300"
               onError={() => setImageError(true)}
             />
           </div>
