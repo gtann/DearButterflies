@@ -1,10 +1,17 @@
-import { useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { User, Meditation } from "@shared/schema";
-import { Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { User, Meditation, insertMeditationSchema } from "@shared/schema";
+import { Loader2, Plus } from "lucide-react";
+import { queryClient } from "@/lib/queryClient";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 
 interface MeditationStat {
   meditationId: number;
@@ -14,6 +21,7 @@ interface MeditationStat {
 
 export default function AdminDashboard() {
   const { toast } = useToast();
+  const [editingMeditation, setEditingMeditation] = useState<Meditation | null>(null);
 
   const { data: users, isLoading: usersLoading } = useQuery<User[]>({
     queryKey: ['/api/admin/users'],
@@ -25,7 +33,71 @@ export default function AdminDashboard() {
     retry: false,
   });
 
-  if (usersLoading || statsLoading) {
+  const { data: meditations, isLoading: meditationsLoading } = useQuery<Meditation[]>({
+    queryKey: ['/api/admin/meditations'],
+    retry: false,
+  });
+
+  const form = useForm({
+    resolver: zodResolver(insertMeditationSchema),
+    defaultValues: {
+      title: '',
+      description: '',
+      category: '',
+      duration: 0,
+      audioUrl: '',
+      imageUrl: '',
+    },
+  });
+
+  useEffect(() => {
+    if (editingMeditation) {
+      form.reset(editingMeditation);
+    }
+  }, [editingMeditation, form]);
+
+  const createMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await fetch('/api/admin/meditations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) throw new Error('Failed to create meditation');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/meditations'] });
+      toast({ title: 'Success', description: 'Meditation created successfully' });
+      form.reset();
+    },
+    onError: (error: Error) => {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await fetch(`/api/admin/meditations/${editingMeditation?.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) throw new Error('Failed to update meditation');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/meditations'] });
+      toast({ title: 'Success', description: 'Meditation updated successfully' });
+      setEditingMeditation(null);
+      form.reset();
+    },
+    onError: (error: Error) => {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    },
+  });
+
+  if (usersLoading || statsLoading || meditationsLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="h-8 w-8 animate-spin text-border" />
@@ -81,6 +153,9 @@ export default function AdminDashboard() {
                     <span className="text-lg font-semibold">{stat.plays} plays</span>
                   </div>
                 ))}
+                {(!stats || stats.length === 0) && (
+                  <p className="text-muted-foreground">No meditation activity recorded yet.</p>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -92,7 +167,120 @@ export default function AdminDashboard() {
               <CardTitle>Content Management</CardTitle>
             </CardHeader>
             <CardContent>
-              <p>Content management coming soon...</p>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(editingMeditation ? updateMutation.mutate : createMutation.mutate)} className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="title"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Title</FormLabel>
+                        <FormControl>
+                          <Input {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Description</FormLabel>
+                        <FormControl>
+                          <Textarea {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="category"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Category</FormLabel>
+                        <FormControl>
+                          <Input {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="duration"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Duration (seconds)</FormLabel>
+                        <FormControl>
+                          <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value))} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="audioUrl"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Audio URL</FormLabel>
+                        <FormControl>
+                          <Input {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="imageUrl"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Image URL</FormLabel>
+                        <FormControl>
+                          <Input {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <div className="flex justify-end gap-2">
+                    {editingMeditation && (
+                      <Button 
+                        type="button" 
+                        variant="outline"
+                        onClick={() => {
+                          setEditingMeditation(null);
+                          form.reset();
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                    )}
+                    <Button type="submit">
+                      {editingMeditation ? 'Update' : 'Create'} Meditation
+                    </Button>
+                  </div>
+                </form>
+              </Form>
+
+              <div className="mt-8 space-y-4">
+                <h3 className="text-lg font-semibold">Existing Meditations</h3>
+                {meditations && meditations.map((meditation) => (
+                  <div key={meditation.id} className="flex items-center justify-between p-4 border rounded">
+                    <div>
+                      <p className="font-medium">{meditation.title}</p>
+                      <p className="text-sm text-muted-foreground">{meditation.category} - {meditation.duration}s</p>
+                    </div>
+                    <Button onClick={() => setEditingMeditation(meditation)} variant="outline">
+                      Edit
+                    </Button>
+                  </div>
+                ))}
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

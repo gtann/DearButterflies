@@ -14,6 +14,12 @@ router.get('/users', async (_req, res) => {
   res.json(users);
 });
 
+// Get all meditations
+router.get('/meditations', async (_req, res) => {
+  const meditations = await storage.getMeditations();
+  res.json(meditations);
+});
+
 // Get meditation statistics
 router.get('/stats', async (_req, res) => {
   const stats = await storage.getMeditationStats();
