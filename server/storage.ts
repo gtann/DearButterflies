@@ -3,7 +3,6 @@ import session from "express-session";
 import { db, eq, count, sql } from "./db";
 import { users, meditations, userActivity } from "@shared/schema";
 import connectPg from "connect-pg-simple";
-import type { ActivityStatus } from "@shared/schema";
 
 const PostgresSessionStore = connectPg(session);
 
@@ -85,16 +84,16 @@ export class DatabaseStorage implements IStorage {
 
   async getMeditationStats() {
     const stats = await db.select({
-      meditationId: userActivity.meditationId,
+      meditationId: meditations.id,
       title: meditations.title,
-      views: sql<number>`count(case when ${userActivity.status} = 'view' then 1 end)`,
-      starts: sql<number>`count(case when ${userActivity.status} = 'start' then 1 end)`,
-      completes: sql<number>`count(case when ${userActivity.status} = 'complete' then 1 end)`,
+      views: sql<number>`COALESCE(COUNT(CASE WHEN ${userActivity.status} = 'view' THEN 1 END), 0)`,
+      starts: sql<number>`COALESCE(COUNT(CASE WHEN ${userActivity.status} = 'start' THEN 1 END), 0)`,
+      completes: sql<number>`COALESCE(COUNT(CASE WHEN ${userActivity.status} = 'complete' THEN 1 END), 0)`,
     })
-    .from(userActivity)
-    .leftJoin(meditations, eq(userActivity.meditationId, meditations.id))
-    .groupBy(userActivity.meditationId, meditations.title)
-    .orderBy(sql`count(${userActivity.id}) desc`);
+    .from(meditations)
+    .leftJoin(userActivity, eq(meditations.id, userActivity.meditationId))
+    .groupBy(meditations.id, meditations.title)
+    .orderBy(meditations.id);
 
     return stats;
   }
@@ -102,18 +101,19 @@ export class DatabaseStorage implements IStorage {
   async getMeditationStatsByCategory() {
     const stats = await db.select({
       category: meditations.category,
-      plays: sql<number>`count(case when ${userActivity.status} in ('start', 'complete') then 1 end)`,
+      plays: sql<number>`COALESCE(COUNT(CASE WHEN ${userActivity.status} IN ('start', 'complete') THEN 1 END), 0)`,
     })
-    .from(userActivity)
-    .leftJoin(meditations, eq(userActivity.meditationId, meditations.id))
-    .groupBy(meditations.category);
+    .from(meditations)
+    .leftJoin(userActivity, eq(meditations.id, userActivity.meditationId))
+    .groupBy(meditations.category)
+    .orderBy(meditations.category);
 
     return stats;
   }
 
   async getUniqueUsersCount(): Promise<number> {
     const result = await db.select({
-      count: sql<number>`count(distinct ${userActivity.userId})`,
+      count: sql<number>`COUNT(DISTINCT ${userActivity.userId})`,
     })
     .from(userActivity);
 
@@ -122,15 +122,15 @@ export class DatabaseStorage implements IStorage {
 
   async getDailyMeditationActivity(days: number) {
     const result = await db.select({
-      date: sql<string>`date(${userActivity.timestamp})`,
-      views: sql<number>`count(case when ${userActivity.status} = 'view' then 1 end)`,
-      starts: sql<number>`count(case when ${userActivity.status} = 'start' then 1 end)`,
-      completes: sql<number>`count(case when ${userActivity.status} = 'complete' then 1 end)`,
+      date: sql<string>`DATE(${userActivity.timestamp})`,
+      views: sql<number>`COALESCE(COUNT(CASE WHEN ${userActivity.status} = 'view' THEN 1 END), 0)`,
+      starts: sql<number>`COALESCE(COUNT(CASE WHEN ${userActivity.status} = 'start' THEN 1 END), 0)`,
+      completes: sql<number>`COALESCE(COUNT(CASE WHEN ${userActivity.status} = 'complete' THEN 1 END), 0)`,
     })
     .from(userActivity)
-    .where(sql`${userActivity.timestamp} >= now() - interval '${days} days'`)
-    .groupBy(sql`date(${userActivity.timestamp})`)
-    .orderBy(sql`date(${userActivity.timestamp})`);
+    .where(sql`${userActivity.timestamp} >= NOW() - INTERVAL '${days} days'`)
+    .groupBy(sql`DATE(${userActivity.timestamp})`)
+    .orderBy(sql`DATE(${userActivity.timestamp})`);
 
     return result;
   }
