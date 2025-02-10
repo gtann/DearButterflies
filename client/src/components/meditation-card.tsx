@@ -22,11 +22,20 @@ export function MeditationCard({ meditation, onSelect }: MeditationCardProps) {
       transition={{ type: "spring", stiffness: 300 }}
     >
       <Card className="ios-card overflow-hidden">
-        <CardHeader className="bg-secondary/50 backdrop-blur">
+        {meditation.imageUrl && (
+          <div className="relative aspect-video">
+            <img
+              src={meditation.imageUrl}
+              alt={meditation.title}
+              className="object-cover w-full h-full"
+            />
+          </div>
+        )}
+        <CardHeader className="bg-secondary/50">
           <CardTitle className="text-xl">{meditation.title}</CardTitle>
         </CardHeader>
         <CardContent className="pt-4">
-          <p className="text-sm font-light text-muted-foreground mb-4">
+          <p className="text-sm font-light text-muted-foreground mb-4 line-clamp-3">
             {meditation.description}
           </p>
           <div className="flex items-center justify-between">

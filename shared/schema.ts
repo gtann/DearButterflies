@@ -15,6 +15,7 @@ export const meditations = pgTable("meditations", {
   category: text("category").notNull(),
   duration: integer("duration").notNull(),
   audioUrl: text("audio_url").notNull(),
+  imageUrl: text("image_url"),
 });
 
 export const userActivity = pgTable("user_activity", {

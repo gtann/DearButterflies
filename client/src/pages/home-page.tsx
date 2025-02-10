@@ -10,6 +10,7 @@ import { LogOut } from "lucide-react";
 export default function HomePage() {
   const { logoutMutation } = useAuth();
   const [selectedMeditation, setSelectedMeditation] = useState<Meditation | null>(null);
+  const [currentMeditationIndex, setCurrentMeditationIndex] = useState<number | null>(null);
 
   const { data: meditations, isLoading } = useQuery<Meditation[]>({
     queryKey: ["/api/meditations"],
@@ -19,13 +20,30 @@ export default function HomePage() {
     ? Array.from(new Set(meditations.map((m) => m.category)))
     : [];
 
+  const handleNext = () => {
+    if (meditations && currentMeditationIndex !== null) {
+      const nextIndex = (currentMeditationIndex + 1) % meditations.length;
+      setSelectedMeditation(meditations[nextIndex]);
+      setCurrentMeditationIndex(nextIndex);
+    }
+  };
+
+  const handlePrevious = () => {
+    if (meditations && currentMeditationIndex !== null) {
+      const previousIndex = (currentMeditationIndex -1 + meditations.length) % meditations.length;
+      setSelectedMeditation(meditations[previousIndex]);
+      setCurrentMeditationIndex(previousIndex);
+    }
+  };
+
+
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 backdrop-blur-lg bg-background/80 border-b border-secondary/20 z-50">
         <div className="container mx-auto px-4 py-4 flex justify-between items-center">
           <h1 className="text-2xl font-normal text-foreground">Dear Butterflies</h1>
-          <Button 
-            variant="ghost" 
+          <Button
+            variant="ghost"
             onClick={() => logoutMutation.mutate()}
             className="ios-button"
           >
@@ -41,6 +59,8 @@ export default function HomePage() {
             <MeditationPlayer
               meditation={selectedMeditation}
               onClose={() => setSelectedMeditation(null)}
+              onNext={handleNext}
+              onPrevious={handlePrevious}
             />
           </div>
         ) : (
@@ -53,11 +73,14 @@ export default function HomePage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {meditations
                     ?.filter((m) => m.category === category)
-                    .map((meditation) => (
+                    .map((meditation, index) => (
                       <MeditationCard
                         key={meditation.id}
                         meditation={meditation}
-                        onSelect={() => setSelectedMeditation(meditation)}
+                        onSelect={() => {
+                          setSelectedMeditation(meditation);
+                          setCurrentMeditationIndex(index);
+                        }}
                       />
                     ))}
                 </div>
