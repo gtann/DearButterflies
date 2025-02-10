@@ -17,7 +17,18 @@ const config: CapacitorConfig = {
     scheme: 'app',
     limitsNavigationsToAppBoundDomains: true,
     handleApplicationNotifications: true,
-    webContentsDebuggingEnabled: true
+    webContentsDebuggingEnabled: true,
+    cordovaLinkerFlags: ['-ObjC'],
+    minVersion: '14.0',
+    build: {
+      development: {
+        developmentTeam: "YOUR_TEAM_ID", // This will be replaced with your actual team ID
+        automaticProvisioning: true,
+        buildFlag: [
+          "-UseModernBuildSystem=0"
+        ]
+      }
+    }
   },
   plugins: {
     SplashScreen: {
