@@ -6,9 +6,7 @@ import { Play, Pause, RotateCcw, Volume2, ChevronLeft, ChevronRight, Image as Im
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { Meditation } from "@shared/schema";
-//import { useMutation, useQuery } from "@tanstack/react-query";
 import { useQuery } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
 
 interface MeditationPlayerProps {
   meditation: Meditation;
@@ -24,6 +22,7 @@ export function MeditationPlayer({ meditation, onClose, onNext, onPrevious, onAc
   const [volume, setVolume] = useState(1);
   const [audioError, setAudioError] = useState(false);
   const [imageError, setImageError] = useState(false);
+  const [duration, setDuration] = useState(meditation.duration);
   const audioRef = useRef<HTMLAudioElement>(null);
   const { toast } = useToast();
 
@@ -35,12 +34,25 @@ export function MeditationPlayer({ meditation, onClose, onNext, onPrevious, onAc
   const hasNext = currentIndex < (meditations?.length ?? 0) - 1;
   const hasPrevious = currentIndex > 0;
 
+  // Reset state when meditation changes
+  useEffect(() => {
+    setIsPlaying(false);
+    setProgress(0);
+    setAudioError(false);
+    if (audioRef.current) {
+      audioRef.current.currentTime = 0;
+      audioRef.current.pause();
+    }
+  }, [meditation.id]);
+
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
 
     const updateProgress = () => {
-      setProgress((audio.currentTime / audio.duration) * 100);
+      if (audio.duration) {
+        setProgress((audio.currentTime / audio.duration) * 100);
+      }
     };
 
     const handleEnded = () => {
@@ -63,14 +75,20 @@ export function MeditationPlayer({ meditation, onClose, onNext, onPrevious, onAc
       });
     };
 
+    const handleLoadedMetadata = () => {
+      setDuration(Math.floor(audio.duration));
+    };
+
     audio.addEventListener("timeupdate", updateProgress);
     audio.addEventListener("ended", handleEnded);
     audio.addEventListener("error", handleError);
+    audio.addEventListener("loadedmetadata", handleLoadedMetadata);
 
     return () => {
       audio.removeEventListener("timeupdate", updateProgress);
       audio.removeEventListener("ended", handleEnded);
       audio.removeEventListener("error", handleError);
+      audio.removeEventListener("loadedmetadata", handleLoadedMetadata);
     };
   }, [meditation.id, toast, onActivityChange]);
 
@@ -79,7 +97,18 @@ export function MeditationPlayer({ meditation, onClose, onNext, onPrevious, onAc
       if (isPlaying) {
         audioRef.current.pause();
       } else {
-        audioRef.current.play();
+        const playPromise = audioRef.current.play();
+        if (playPromise !== undefined) {
+          playPromise.catch((error) => {
+            console.error("Playback failed:", error);
+            setAudioError(true);
+            toast({
+              title: "Playback Error",
+              description: "Unable to play the meditation audio.",
+              variant: "destructive",
+            });
+          });
+        }
         onActivityChange('start');
       }
       setIsPlaying(!isPlaying);
@@ -87,7 +116,7 @@ export function MeditationPlayer({ meditation, onClose, onNext, onPrevious, onAc
   };
 
   const handleSeek = (value: number[]) => {
-    if (audioRef.current && !audioError) {
+    if (audioRef.current && !audioError && audioRef.current.duration) {
       const time = (value[0] / 100) * audioRef.current.duration;
       audioRef.current.currentTime = time;
       setProgress(value[0]);
@@ -106,12 +135,13 @@ export function MeditationPlayer({ meditation, onClose, onNext, onPrevious, onAc
       audioRef.current.currentTime = 0;
       setProgress(0);
       setIsPlaying(false);
+      audioRef.current.pause();
     }
   };
 
   const formatDuration = (seconds: number) => {
     const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
+    const remainingSeconds = Math.floor(seconds % 60);
     return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
   };
 
@@ -148,6 +178,7 @@ export function MeditationPlayer({ meditation, onClose, onNext, onPrevious, onAc
             <audio
               ref={audioRef}
               src={meditation.audioUrl}
+              preload="metadata"
               onError={() => setAudioError(true)}
             />
 
@@ -167,8 +198,8 @@ export function MeditationPlayer({ meditation, onClose, onNext, onPrevious, onAc
             )}
 
             <div className="flex justify-between items-center text-sm text-muted-foreground mb-2">
-              <span>{formatDuration(Math.floor(audioRef.current?.currentTime || 0))}</span>
-              <span>{formatDuration(meditation.duration)}</span>
+              <span>{formatDuration(audioRef.current?.currentTime || 0)}</span>
+              <span>{formatDuration(duration)}</span>
             </div>
 
             <p className="text-sm font-light text-muted-foreground mb-6">
