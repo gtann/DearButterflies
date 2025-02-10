@@ -3,6 +3,7 @@ import session from "express-session";
 import { db, eq, count, sql } from "./db";
 import { users, meditations, userActivity } from "@shared/schema";
 import connectPg from "connect-pg-simple";
+import type { ActivityStatus } from "@shared/schema";
 
 const PostgresSessionStore = connectPg(session);
 
@@ -12,7 +13,7 @@ export interface IStorage {
   createUser(user: InsertUser): Promise<User>;
   getMeditations(): Promise<Meditation[]>;
   getMeditationsByCategory(category: string): Promise<Meditation[]>;
-  trackUserActivity(userId: number, meditationId: number): Promise<void>;
+  trackUserActivity(userId: number, meditationId: number, status: ActivityStatus): Promise<void>;
   getUserActivity(userId: number): Promise<UserActivity[]>;
   sessionStore: session.Store;
   // Admin methods
@@ -20,7 +21,7 @@ export interface IStorage {
   getMeditationStats(): Promise<any>;
   getMeditationStatsByCategory(): Promise<{ category: string; plays: number }[]>;
   getUniqueUsersCount(): Promise<number>;
-  getDailyMeditationActivity(days: number): Promise<{ date: string; plays: number }[]>;
+  getDailyMeditationActivity(days: number): Promise<{ date: string; views: number; starts: number; completes: number }[]>;
   deleteMeditation(id: number): Promise<boolean>;
 }
 
@@ -63,11 +64,12 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(meditations).where(eq(meditations.category, category));
   }
 
-  async trackUserActivity(userId: number, meditationId: number): Promise<void> {
+  async trackUserActivity(userId: number, meditationId: number, status: ActivityStatus): Promise<void> {
     await db.insert(userActivity).values({
       userId,
       meditationId,
-      completedAt: new Date(),
+      status,
+      timestamp: new Date(),
     });
   }
 
@@ -77,7 +79,6 @@ export class DatabaseStorage implements IStorage {
       .where(eq(userActivity.userId, userId));
   }
 
-  // Admin methods
   async getAllUsers(): Promise<User[]> {
     return db.select().from(users);
   }
@@ -86,11 +87,14 @@ export class DatabaseStorage implements IStorage {
     const stats = await db.select({
       meditationId: userActivity.meditationId,
       title: meditations.title,
-      plays: count(userActivity.id),
+      views: sql<number>`count(case when ${userActivity.status} = 'view' then 1 end)`,
+      starts: sql<number>`count(case when ${userActivity.status} = 'start' then 1 end)`,
+      completes: sql<number>`count(case when ${userActivity.status} = 'complete' then 1 end)`,
     })
     .from(userActivity)
     .leftJoin(meditations, eq(userActivity.meditationId, meditations.id))
-    .groupBy(userActivity.meditationId, meditations.title);
+    .groupBy(userActivity.meditationId, meditations.title)
+    .orderBy(sql`count(${userActivity.id}) desc`);
 
     return stats;
   }
@@ -98,7 +102,9 @@ export class DatabaseStorage implements IStorage {
   async getMeditationStatsByCategory() {
     const stats = await db.select({
       category: meditations.category,
-      plays: count(userActivity.id),
+      views: sql<number>`count(case when ${userActivity.status} = 'view' then 1 end)`,
+      starts: sql<number>`count(case when ${userActivity.status} = 'start' then 1 end)`,
+      completes: sql<number>`count(case when ${userActivity.status} = 'complete' then 1 end)`,
     })
     .from(userActivity)
     .leftJoin(meditations, eq(userActivity.meditationId, meditations.id))
@@ -118,13 +124,15 @@ export class DatabaseStorage implements IStorage {
 
   async getDailyMeditationActivity(days: number) {
     const result = await db.select({
-      date: sql<string>`date(${userActivity.completedAt})`,
-      plays: count(userActivity.id),
+      date: sql<string>`date(${userActivity.timestamp})`,
+      views: sql<number>`count(case when ${userActivity.status} = 'view' then 1 end)`,
+      starts: sql<number>`count(case when ${userActivity.status} = 'start' then 1 end)`,
+      completes: sql<number>`count(case when ${userActivity.status} = 'complete' then 1 end)`,
     })
     .from(userActivity)
-    .where(sql`${userActivity.completedAt} >= now() - interval '${days} days'`)
-    .groupBy(sql`date(${userActivity.completedAt})`)
-    .orderBy(sql`date(${userActivity.completedAt})`);
+    .where(sql`${userActivity.timestamp} >= now() - interval '${days} days'`)
+    .groupBy(sql`date(${userActivity.timestamp})`)
+    .orderBy(sql`date(${userActivity.timestamp})`);
 
     return result;
   }

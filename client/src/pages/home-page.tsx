@@ -1,11 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { Meditation } from "@shared/schema";
 import { MeditationCard } from "@/components/meditation-card";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MeditationPlayer } from "@/components/meditation-player";
 import { LogOut } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function HomePage() {
   const { logoutMutation } = useAuth();
@@ -15,6 +16,19 @@ export default function HomePage() {
   const { data: meditations, isLoading } = useQuery<Meditation[]>({
     queryKey: ["/api/meditations"],
   });
+
+  const trackActivity = useMutation({
+    mutationFn: async ({ meditationId, status }: { meditationId: number; status: 'view' | 'start' | 'complete' }) => {
+      await apiRequest("POST", "/api/activity", { meditationId, status });
+    },
+  });
+
+  // Track views when a meditation is selected
+  useEffect(() => {
+    if (selectedMeditation) {
+      trackActivity.mutate({ meditationId: selectedMeditation.id, status: 'view' });
+    }
+  }, [selectedMeditation]);
 
   const categories = meditations
     ? Array.from(new Set(meditations.map((m) => m.category)))
@@ -35,7 +49,6 @@ export default function HomePage() {
       setCurrentMeditationIndex(previousIndex);
     }
   };
-
 
   return (
     <div className="min-h-screen bg-background">
@@ -61,6 +74,7 @@ export default function HomePage() {
               onClose={() => setSelectedMeditation(null)}
               onNext={handleNext}
               onPrevious={handlePrevious}
+              onActivityChange={(status) => trackActivity.mutate({ meditationId: selectedMeditation.id, status })}
             />
           </div>
         ) : (

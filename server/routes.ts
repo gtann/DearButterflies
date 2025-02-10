@@ -32,8 +32,8 @@ export function registerRoutes(app: Express): Server {
 
   app.post("/api/activity", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    const { meditationId } = req.body;
-    await storage.trackUserActivity(req.user!.id, meditationId);
+    const { meditationId, status } = req.body;
+    await storage.trackUserActivity(req.user!.id, meditationId, status);
     res.sendStatus(200);
   });
 

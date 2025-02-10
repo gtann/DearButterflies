@@ -6,7 +6,8 @@ import { Play, Pause, RotateCcw, Volume2, ChevronLeft, ChevronRight, Image as Im
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { Meditation } from "@shared/schema";
-import { useMutation, useQuery } from "@tanstack/react-query";
+//import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 
 interface MeditationPlayerProps {
@@ -14,9 +15,10 @@ interface MeditationPlayerProps {
   onClose: () => void;
   onNext?: () => void;
   onPrevious?: () => void;
+  onActivityChange: (status: 'start' | 'complete') => void;
 }
 
-export function MeditationPlayer({ meditation, onClose, onNext, onPrevious }: MeditationPlayerProps) {
+export function MeditationPlayer({ meditation, onClose, onNext, onPrevious, onActivityChange }: MeditationPlayerProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [volume, setVolume] = useState(1);
@@ -33,12 +35,6 @@ export function MeditationPlayer({ meditation, onClose, onNext, onPrevious }: Me
   const hasNext = currentIndex < (meditations?.length ?? 0) - 1;
   const hasPrevious = currentIndex > 0;
 
-  const trackProgress = useMutation({
-    mutationFn: async () => {
-      await apiRequest("POST", "/api/activity", { meditationId: meditation.id });
-    },
-  });
-
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -50,7 +46,7 @@ export function MeditationPlayer({ meditation, onClose, onNext, onPrevious }: Me
     const handleEnded = () => {
       setIsPlaying(false);
       setProgress(0);
-      trackProgress.mutate();
+      onActivityChange('complete');
       toast({
         title: "Session Complete",
         description: "Great job completing your meditation session!",
@@ -76,7 +72,7 @@ export function MeditationPlayer({ meditation, onClose, onNext, onPrevious }: Me
       audio.removeEventListener("ended", handleEnded);
       audio.removeEventListener("error", handleError);
     };
-  }, [meditation.id, toast, trackProgress]);
+  }, [meditation.id, toast, onActivityChange]);
 
   const togglePlay = () => {
     if (audioRef.current && !audioError) {
@@ -84,6 +80,7 @@ export function MeditationPlayer({ meditation, onClose, onNext, onPrevious }: Me
         audioRef.current.pause();
       } else {
         audioRef.current.play();
+        onActivityChange('start');
       }
       setIsPlaying(!isPlaying);
     }

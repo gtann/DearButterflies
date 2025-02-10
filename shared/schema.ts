@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, timestamp, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, timestamp, boolean, pgEnum } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -21,11 +21,14 @@ export const meditations = pgTable("meditations", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+export const activityStatusEnum = pgEnum('activity_status', ['view', 'start', 'complete']);
+
 export const userActivity = pgTable("user_activity", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull(),
   meditationId: integer("meditation_id").notNull(),
-  completedAt: timestamp("completed_at").notNull(),
+  status: activityStatusEnum("status").notNull(),
+  timestamp: timestamp("timestamp").notNull().defaultNow(),
 });
 
 export const insertUserSchema = createInsertSchema(users);
