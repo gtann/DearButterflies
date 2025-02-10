@@ -148,8 +148,8 @@ export function MeditationPlayer({ meditation, onClose, onNext, onPrevious }: Me
             </div>
           </CardHeader>
           <CardContent>
-            <audio 
-              ref={audioRef} 
+            <audio
+              ref={audioRef}
               src={meditation.audioUrl}
               onError={() => setAudioError(true)}
             />
@@ -159,7 +159,7 @@ export function MeditationPlayer({ meditation, onClose, onNext, onPrevious }: Me
                 <img
                   src={meditation.imageUrl}
                   alt={meditation.title}
-                  className="object-cover w-full h-full"
+                  className="object-contain w-full h-full"
                   onError={() => setImageError(true)}
                 />
               </div>

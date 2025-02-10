@@ -30,7 +30,7 @@ export function MeditationCard({ meditation, onSelect }: MeditationCardProps) {
             <img
               src={meditation.imageUrl}
               alt={meditation.title}
-              className="object-cover w-full h-full"
+              className="object-contain w-full h-full"
               onError={() => setImageError(true)}
             />
           </div>
