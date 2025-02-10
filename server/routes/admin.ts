@@ -55,10 +55,35 @@ router.get('/meditations', async (_req, res) => {
   res.json(meditations);
 });
 
-// Get meditation statistics
+// Update the stats endpoint to include more detailed statistics
 router.get('/stats', async (_req, res) => {
-  const stats = await storage.getMeditationStats();
-  res.json(stats);
+  try {
+    // Get basic meditation stats
+    const stats = await storage.getMeditationStats();
+
+    // Get category stats
+    const categoryStats = await storage.getMeditationStatsByCategory();
+
+    // Get total plays and unique users
+    const totalPlays = stats.reduce((sum, stat) => sum + stat.plays, 0);
+    const uniqueUsers = await storage.getUniqueUsersCount();
+
+    // Get daily activity for the past 30 days
+    const dailyActivity = await storage.getDailyMeditationActivity(30);
+
+    res.json({
+      meditations: stats,
+      categories: categoryStats,
+      summary: {
+        totalPlays,
+        uniqueUsers,
+        totalMeditations: stats.length,
+      },
+      dailyActivity,
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to fetch statistics' });
+  }
 });
 
 // Handle audio file uploads
@@ -105,6 +130,19 @@ router.patch('/meditations/:id', async (req, res) => {
     res.json(updated);
   } catch (error) {
     res.status(400).json({ message: 'Invalid meditation data' });
+  }
+});
+
+// Delete meditation
+router.delete('/meditations/:id', async (req, res) => {
+  try {
+    const deleted = await storage.deleteMeditation(parseInt(req.params.id));
+    if (!deleted) {
+      return res.status(404).json({ message: 'Meditation not found' });
+    }
+    res.sendStatus(200);
+  } catch (error) {
+    res.status(400).json({ message: 'Failed to delete meditation' });
   }
 });
 

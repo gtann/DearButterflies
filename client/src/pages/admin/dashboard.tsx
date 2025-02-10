@@ -19,6 +19,17 @@ interface MeditationStat {
   plays: number;
 }
 
+interface Stats {
+  meditations: MeditationStat[];
+  categories: { category: string; plays: number }[];
+  summary: {
+    totalPlays: number;
+    uniqueUsers: number;
+    totalMeditations: number;
+  };
+  dailyActivity: { date: string; plays: number }[];
+}
+
 export default function AdminDashboard() {
   const { toast } = useToast();
   const [editingMeditation, setEditingMeditation] = useState<Meditation | null>(null);
@@ -28,7 +39,7 @@ export default function AdminDashboard() {
     retry: false,
   });
 
-  const { data: stats, isLoading: statsLoading } = useQuery<MeditationStat[]>({
+  const { data: stats, isLoading: statsLoading } = useQuery<Stats>({
     queryKey: ['/api/admin/stats'],
     retry: false,
   });
@@ -97,6 +108,22 @@ export default function AdminDashboard() {
     },
   });
 
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const response = await fetch(`/api/admin/meditations/${id}`, {
+        method: 'DELETE',
+      });
+      if (!response.ok) throw new Error('Failed to delete meditation');
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/meditations'] });
+      toast({ title: 'Success', description: 'Meditation deleted successfully' });
+    },
+    onError: (error: Error) => {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    },
+  });
+
   if (usersLoading || statsLoading || meditationsLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -143,20 +170,66 @@ export default function AdminDashboard() {
               <CardTitle>Meditation Statistics</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-4">
-                {stats && stats.map((stat: MeditationStat) => (
-                  <div key={stat.meditationId} className="flex items-center justify-between p-4 border rounded bg-background">
-                    <div>
-                      <p className="font-medium">{stat.title}</p>
-                      <p className="text-sm text-muted-foreground">ID: {stat.meditationId}</p>
-                    </div>
-                    <span className="text-lg font-semibold">{stat.plays} plays</span>
+              {stats && (
+                <div className="space-y-8">
+                  <div className="grid gap-4 md:grid-cols-3">
+                    <Card className="bg-background">
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-sm font-medium">Total Plays</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="text-2xl font-bold">{stats.summary.totalPlays}</div>
+                      </CardContent>
+                    </Card>
+                    <Card className="bg-background">
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-sm font-medium">Unique Users</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="text-2xl font-bold">{stats.summary.uniqueUsers}</div>
+                      </CardContent>
+                    </Card>
+                    <Card className="bg-background">
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-sm font-medium">Total Meditations</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="text-2xl font-bold">{stats.summary.totalMeditations}</div>
+                      </CardContent>
+                    </Card>
                   </div>
-                ))}
-                {(!stats || stats.length === 0) && (
-                  <p className="text-muted-foreground">No meditation activity recorded yet.</p>
-                )}
-              </div>
+
+                  <div>
+                    <h3 className="text-lg font-semibold mb-4">Popular Meditations</h3>
+                    <div className="space-y-4">
+                      {stats.meditations.map((stat) => (
+                        <div key={stat.meditationId} className="flex items-center justify-between p-4 border rounded bg-background">
+                          <div>
+                            <p className="font-medium">{stat.title}</p>
+                            <p className="text-sm text-muted-foreground">ID: {stat.meditationId}</p>
+                          </div>
+                          <span className="text-lg font-semibold">{stat.plays} plays</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <h3 className="text-lg font-semibold mb-4">Category Statistics</h3>
+                    <div className="space-y-4">
+                      {stats.categories.map((cat) => (
+                        <div key={cat.category} className="flex items-center justify-between p-4 border rounded bg-background">
+                          <p className="font-medium">{cat.category}</p>
+                          <span className="text-lg font-semibold">{cat.plays} plays</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+              {(!stats || (stats.meditations.length === 0 && stats.categories.length === 0)) && (
+                <p className="text-muted-foreground">No meditation activity recorded yet.</p>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -215,9 +288,9 @@ export default function AdminDashboard() {
                       <FormItem>
                         <FormLabel>Duration (seconds)</FormLabel>
                         <FormControl>
-                          <Input 
-                            type="number" 
-                            {...field} 
+                          <Input
+                            type="number"
+                            {...field}
                             onChange={e => field.onChange(parseInt(e.target.value))}
                             className="bg-background"
                           />
@@ -230,8 +303,8 @@ export default function AdminDashboard() {
                     <div>
                       <FormLabel>Audio File</FormLabel>
                       <div className="flex gap-2 items-center mt-1.5">
-                        <Input 
-                          type="file" 
+                        <Input
+                          type="file"
                           accept="audio/*"
                           onChange={async (e) => {
                             const file = e.target.files?.[0];
@@ -270,8 +343,8 @@ export default function AdminDashboard() {
                     <div>
                       <FormLabel>Image File</FormLabel>
                       <div className="flex gap-2 items-center mt-1.5">
-                        <Input 
-                          type="file" 
+                        <Input
+                          type="file"
                           accept="image/*"
                           onChange={async (e) => {
                             const file = e.target.files?.[0];
@@ -310,8 +383,8 @@ export default function AdminDashboard() {
 
                   <div className="flex justify-end gap-2">
                     {editingMeditation && (
-                      <Button 
-                        type="button" 
+                      <Button
+                        type="button"
                         variant="outline"
                         onClick={() => {
                           setEditingMeditation(null);
@@ -336,9 +409,21 @@ export default function AdminDashboard() {
                       <p className="font-medium">{meditation.title}</p>
                       <p className="text-sm text-muted-foreground">{meditation.category} - {meditation.duration}s</p>
                     </div>
-                    <Button onClick={() => setEditingMeditation(meditation)} variant="outline">
-                      Edit
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button onClick={() => setEditingMeditation(meditation)} variant="outline">
+                        Edit
+                      </Button>
+                      <Button
+                        onClick={() => {
+                          if (window.confirm('Are you sure you want to delete this meditation?')) {
+                            deleteMutation.mutate(meditation.id);
+                          }
+                        }}
+                        variant="destructive"
+                      >
+                        Delete
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </div>
