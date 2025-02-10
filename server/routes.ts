@@ -4,7 +4,8 @@ import { setupAuth } from "./auth";
 import { storage } from "./storage";
 import path from "path";
 import { fileURLToPath } from "url";
-import express from 'express'; //Import express
+import express from 'express';
+import adminRouter from './routes/admin';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -15,6 +16,9 @@ export function registerRoutes(app: Express): Server {
   // Serve static files from the public directory
   app.use('/images', express.static(path.join(__dirname, '../public/images')));
   app.use('/audio', express.static(path.join(__dirname, '../public/audio')));
+
+  // Mount admin routes
+  app.use('/api/admin', adminRouter);
 
   app.get("/api/meditations", async (req, res) => {
     const meditations = await storage.getMeditations();
