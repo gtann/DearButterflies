@@ -1,4 +1,4 @@
-import { User, InsertUser, Meditation, UserActivity, activityStatusEnum } from "@shared/schema";
+import { User, InsertUser, InsertMeditation, Meditation, UserActivity, activityStatusEnum } from "@shared/schema";
 import session from "express-session";
 import { db, eq, count, sql } from "./db";
 import { users, meditations, userActivity } from "@shared/schema";
@@ -22,6 +22,8 @@ export interface IStorage {
   getUniqueUsersCount(): Promise<number>;
   getDailyMeditationActivity(days: number): Promise<{ date: string; views: number; starts: number; completes: number }[]>;
   deleteMeditation(id: number): Promise<boolean>;
+  createMeditation(meditation: InsertMeditation): Promise<Meditation>;
+  updateMeditation(id: number, data: Partial<InsertMeditation>): Promise<Meditation | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -140,6 +142,19 @@ export class DatabaseStorage implements IStorage {
       .where(eq(meditations.id, id))
       .returning();
     return !!deleted;
+  }
+
+  async createMeditation(meditation: InsertMeditation): Promise<Meditation> {
+    const [created] = await db.insert(meditations).values(meditation).returning();
+    return created;
+  }
+
+  async updateMeditation(id: number, data: Partial<InsertMeditation>): Promise<Meditation | undefined> {
+    const [updated] = await db.update(meditations)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(meditations.id, id))
+      .returning();
+    return updated;
   }
 }
 

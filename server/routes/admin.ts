@@ -65,7 +65,7 @@ router.get('/stats', async (_req, res) => {
     const categoryStats = await storage.getMeditationStatsByCategory();
 
     // Get total plays and unique users
-    const totalPlays = stats.reduce((sum, stat) => sum + stat.plays, 0);
+    const totalPlays = stats.reduce((sum, stat) => sum + Number(stat.starts) + Number(stat.completes), 0);
     const uniqueUsers = await storage.getUniqueUsersCount();
 
     // Get daily activity for the past 30 days

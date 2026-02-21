@@ -36,6 +36,7 @@ export const insertMeditationSchema = createInsertSchema(meditations);
 export const insertUserActivitySchema = createInsertSchema(userActivity);
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
+export type InsertMeditation = z.infer<typeof insertMeditationSchema>;
 export type User = typeof users.$inferSelect;
 export type Meditation = typeof meditations.$inferSelect;
 export type UserActivity = typeof userActivity.$inferSelect;
